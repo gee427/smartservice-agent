@@ -1,22 +1,48 @@
-# SmartService-Agent 智能客服平台
+# SmartService-Agent · AI 多智能体对话平台
 
 [![CI](https://github.com/gee427/smartservice-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/gee427/smartservice-agent/actions/workflows/ci.yml)
 
+基于 Spring Boot 3 + Spring AI 的多智能体对话服务：意图路由 → Agent 编排 → Function Calling 工具调用，支持 SSE 流式对话、会话记忆、认证限流、审计与可观测性。模型经 **OpenAI 兼容协议**接入本地 LM Studio，改 `base_url` 即可切换到任意兼容端点。
 
-基于 Java + Python + 本地 LLM（LM Studio）的渐进式 Agent 学习项目。
+## 架构
+
+```
+浏览器（聊天端 / 管理后台）
+      │ HTTP / SSE
+      ▼
+AgentController ──► AgentOrchestrator ──► RouterAgent（意图路由）
+                          │                    ├─► ChatAgent    （通用对话）
+                          │                    ├─► WeatherAgent ─► ToolExecutor → open-meteo
+                          │                    └─► CalcAgent    ─► ToolExecutor → Calculator
+                          ▼
+                   LlmClient（OpenAI 兼容协议 / ReAct 最多 3 轮）
+                          │
+        LM Studio 本地模型 · Redis（会话 + 限流）· Actuator/Prometheus
+```
+
+## 技术亮点
+
+1. **多 Agent 编排**：`BusinessAgent` 统一契约 + `AbstractLlmAgent` 抽象基类，Chat / Weather / Calc 三类 Agent 由 Spring 容器自动注册为 `Map<bean 名, Agent>`，`RouterAgent` 轻量路由、`AgentOrchestrator` 统一编排与异常降级——**新增 Agent 只需加一个 `@Component`，路由代码零改动**。
+2. **Function Calling + ReAct**：自建 OpenAI 兼容 `LlmClient`，定义 Weather / Calculator 工具 Schema，实现「思考 → 调用 → 观察」循环（**最多 3 轮**）。差异化 `tool_choice`：计算场景强制 `required` 杜绝模型心算，天气场景放开由模型决策、避免编造必填参数。
+3. **流式对话**：SSE 逐 token 推送 + 前端打字机渲染；**工具调用阶段走非流式**（需要完整 JSON 才能解析），最终回答走流式，兼顾下游解析稳定性与响应体验。
+4. **会话记忆**：多轮历史（system + user/assistant）组装 + Redis 持久化，**24h TTL** 到期清理，超出 `max-history: 10` 自动截断，控制 token 成本与请求延迟。
+5. **安全与成本**：JWT（HS256）+ BCrypt 认证与登录拦截；Redis **Lua 脚本**实现固定窗口限流（对话 10 次/分、登录 5 次/分）保证分布式计数原子性；敏感操作落独立审计日志，保留 90 天。
+6. **工程质量**：35 个单元测试 · Checkstyle 门禁（`mvn verify` 违规即构建失败）· GitHub Actions 四路并行（双模块测试 / Python 原型 / 镜像推送 GHCR）· 多阶段 Dockerfile · Prometheus 指标与 4 条告警规则。
+
+**规模**：35 个主代码类 + 8 个测试类，约 2,900 行 Java。
 
 ## 项目结构
 
 ```
 SmartService-Agent/
-├── python-prototype/          # 阶段一：Python 原型验证（Day 1-3）
+├── python-prototype/          # 阶段一：Python 原型验证（Agent / 记忆 / RAG）
 │   ├── day1_single_agent.py   # 单 Agent + 工具调用
 │   ├── day2_memory_agent.py   # 加入对话记忆
 │   ├── day3_rag_agent.py      # RAG 知识库
 │   ├── product_manual.txt     # 产品手册（自动生成）
 │   └── requirements.txt       # Python 依赖
 │
-├── java-agent-core/           # 阶段二：Java 单 Agent（Day 4-8）
+├── java-agent-core/           # 阶段二：Java 核心模块（单 Agent + 工具调用 + 记忆）
 │   ├── src/main/java/com/smartservice/
 │   │   ├── agent/             # Agent 核心
 │   │   ├── rag/               # RAG 服务
@@ -26,12 +52,12 @@ SmartService-Agent/
 │   │   └── application.yml    # 配置文件
 │   └── pom.xml                # Maven 配置
 │
-├── java-agent-platform/       # 阶段三~四：生产级平台（Day 9-21）
+├── java-agent-platform/       # 阶段三/四：平台工程化（认证·限流·审计·监控·CI）
 │   ├── src/main/java/com/smartservice/
 │   │   ├── api/               # REST API + 统一响应/异常
 │   │   ├── auth/              # P2-1 认证（JWT + BCrypt）
-│   │   ├── orchestrator/      # Agent 编排 + 7 个业务 Agent
-│   │   ├── workflow/          # 状态机工作流
+│   │   ├── orchestrator/      # Agent 编排 + 轻量路由（通用对话/天气/计算）
+│   │   ├── workflow/          # 业务流程（当前以通用对话为主）
 │   │   ├── metrics/           # P3-4 监控指标 + P3-3 健康组件
 │   │   ├── audit/             # P4-4 审计日志
 │   │   ├── ratelimit/         # P2-2 限流
@@ -87,6 +113,10 @@ SmartService-Agent/
 1. 打开 LM Studio
 2. 下载 Qwen2.5-7B-Instruct-GGUF 模型
 3. 启动 Local Server（默认 http://localhost:1234）
+
+> **LM Studio 鉴权（可选）**：若在 LM Studio 的 Local Server 设置里填了 **Server API Key**，本应用需通过环境变量 `LLM_API_KEY` 提供同名 key（请求自动带 `Authorization: Bearer`），否则返回 401、聊天报"AI 服务暂时不可用"。
+> - 默认（不设 Server API Key）：**零配置开箱即用**，无需任何环境变量。
+> - 设置方式（PowerShell）：`$env:LLM_API_KEY='你的key'` 后再 `mvn spring-boot:run`。key 仅存在于运行环境，绝不写进代码/配置文件（配置里是 `${LLM_API_KEY:}` 占位符）。
 
 ### 3. 运行 Python 原型
 ```bash
@@ -149,8 +179,9 @@ git push                         # ④ 推送上线，CI 自动开始检查
 
 ## 技术栈
 
-- **LLM**: LM Studio（本地 Qwen2.5/Llama）
+- **LLM**: OpenAI 兼容协议（默认本地 LM Studio + Qwen2.5/Llama，可切任意兼容端点）
+- **Agent 机制**: 多 Agent 编排（Router + Orchestrator）、Function Calling 工具调用、ReAct 循环、SSE 流式
 - **Python**: LangChain, OpenAI SDK, Chroma
-- **Java**: Spring Boot, Spring AI, Redis, springdoc-openapi（Swagger）
+- **Java**: Spring Boot 3, Spring AI, Redis, springdoc-openapi（Swagger）
 - **部署**: Docker, Docker Compose, GitHub Actions（CI/CD：测试 + 覆盖率 + GHCR 镜像）
 - **运维**: Actuator + Micrometer/Prometheus（P3-4），logback 滚动日志（P3-3），健康告警脚本
