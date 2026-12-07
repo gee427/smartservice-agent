@@ -21,6 +21,12 @@ updates:
       - "dependencies"
       - "maven"
     groups:
+      # 构建插件：只影响静态检查与覆盖率报告，零运行时风险，CI 通过即可合
+      platform-build-plugins:
+        patterns:
+          - "org.apache.maven.plugins:*"
+          - "org.jacoco:*"
+      # 运行期依赖：涉及 API 兼容性，必须回归测试后再合
       platform-maven-deps:
         patterns:
           - "*"
@@ -52,6 +58,12 @@ updates:
       - "dependencies"
       - "maven"
     groups:
+      # 构建插件：只影响静态检查与覆盖率报告，零运行时风险，CI 通过即可合
+      core-build-plugins:
+        patterns:
+          - "org.apache.maven.plugins:*"
+          - "org.jacoco:*"
+      # 运行期依赖：涉及 API 兼容性，必须回归测试后再合
       core-maven-deps:
         patterns:
           - "*"
