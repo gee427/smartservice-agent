@@ -22,6 +22,16 @@ updates:
       platform-maven-deps:
         patterns:
           - "*"
+    # 2026-12 补：major 升级一律人工评估，不自动开 PR
+    # 教训：spring-boot-starter-parent 3.2.5 -> 4.1.1 被自动合并后，
+    # 依赖坐标 / API 不兼容，CI 从 2026-09-01 起连续变红（依赖解析阶段即失败）。
+    ignore:
+      - dependency-name: "org.springframework.boot*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "org.springframework.ai*"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: "maven"
     directory: "/java-agent-core"
@@ -38,6 +48,16 @@ updates:
       core-maven-deps:
         patterns:
           - "*"
+    # 2026-12 补：major 升级一律人工评估，不自动开 PR
+    # 教训：spring-boot-starter-parent 3.2.5 -> 4.1.1 被自动合并后，
+    # 依赖坐标 / API 不兼容，CI 从 2026-09-01 起连续变红（依赖解析阶段即失败）。
+    ignore:
+      - dependency-name: "org.springframework.boot*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "org.springframework.ai*"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: "github-actions"
     directory: "/"
