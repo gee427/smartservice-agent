@@ -12,17 +12,13 @@ spring:
   profiles:
     default: dev          # 未显式指定时默认 dev（本地开发零配置）
 
-  # spring-ai starter 自动配置需要 api-key 非空（项目实际用自建 LlmClient 走 agent.llm.*）
-  # 生产环境可用环境变量覆盖（OPENAI_API_KEY / LLM_BASE_URL）
-  ai:
-    openai:
-      api-key: ${OPENAI_API_KEY:not-needed}
-      base-url: ${LLM_BASE_URL:http://localhost:1234/v1}
-      chat:
-        options:
-          model: ${LLM_MODEL:qwen3vl-8b-uncensored-hauhaucs-aggressive}
-          temperature: ${LLM_TEMPERATURE:0.7}
-          max-tokens: ${LLM_MAX_TOKENS:2000}
+  # 静态资源禁止缓存：开发期改 HTML/JS/CSS 无需硬刷即可生效。
+  # 仅覆盖 HTML/JS/CSS 等文本资源（Content-Type 匹配），不缓存策略对图片/字体无效——它们仍按默认缓存。
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-store: true
 
 # Actuator 配置（P3-6: 监控端点独立端口 9090，仅本机监听）
 management:

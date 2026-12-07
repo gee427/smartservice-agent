@@ -34,10 +34,13 @@
     return bubble;
   }
 
+  // 意图代码 → 友好中文（后端返回 CHAT / WEATHER / CALC）
+  const INTENT_LABELS = { WEATHER: '天气查询', CALC: '数学计算', CHAT: '通用对话' };
+
   function showIntentTag(intent) {
     const tag = document.createElement('div');
     tag.className = 'intent-tag';
-    tag.textContent = '意图路由 → ' + intent;
+    tag.textContent = '意图路由 → ' + (INTENT_LABELS[intent] || intent);
     chatArea.appendChild(tag);
     chatArea.scrollTop = chatArea.scrollHeight;
   }
@@ -105,18 +108,21 @@
     let payload = null;
     try { payload = JSON.parse(data); } catch (e) { /* 纯文本 token */ }
 
-    // done 事件：携带意图信息
-    if (payload && payload.done) {
+    // done 事件：payload 是对象且 done=true，携带意图信息
+    if (payload && typeof payload === 'object' && payload.done) {
       const cursor = bubble.querySelector('.cursor');
       if (cursor) cursor.remove();
       if (payload.intent) showIntentTag(payload.intent);
       return;
     }
 
-    // 流式 token（JSON 对象或裸字符串）
-    const token = payload && typeof payload === 'object' ? '' : (payload !== null ? String(data) : '');
-    if (token === '[DONE]' || token === '') return;
-    bubble.textContent += token;
+    // 流式 token：payload 为 null 时是后端推送的纯文本片段（如"北京"/"今天"/"天气"）
+    // 注意：JSON.parse('15') 会成功返回 number（不抛错），纯数字 token 也必须按纯文本渲染
+    // 只有 JSON 对象（typeof === 'object'）才算结构化消息，number/string/boolean 均不拦截
+    if (payload !== null && typeof payload === 'object') return;
+    if (data === '[DONE]') return;
+
+    bubble.textContent += data;
     chatArea.scrollTop = chatArea.scrollHeight;
   }
 
