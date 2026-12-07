@@ -20,18 +20,6 @@ spring:
         cachecontrol:
           no-store: true
 
-  # spring-ai starter 自动配置需要 api-key 非空（项目实际用自建 LlmClient 走 agent.llm.*）
-  # 生产环境可用环境变量覆盖（OPENAI_API_KEY / LLM_BASE_URL）
-  ai:
-    openai:
-      api-key: ${OPENAI_API_KEY:not-needed}
-      base-url: ${LLM_BASE_URL:http://localhost:1234/v1}
-      chat:
-        options:
-          model: ${LLM_MODEL:qwen3vl-8b-uncensored-hauhaucs-aggressive}
-          temperature: ${LLM_TEMPERATURE:0.7}
-          max-tokens: ${LLM_MAX_TOKENS:2000}
-
 # Actuator 配置（P3-6: 监控端点独立端口 9090，仅本机监听）
 management:
   server:

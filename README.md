@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/gee427/smartservice-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/gee427/smartservice-agent/actions/workflows/ci.yml)
 
-基于 Spring Boot 3 + Spring AI 的多智能体对话服务：意图路由 → Agent 编排 → Function Calling 工具调用，支持 SSE 流式对话、会话记忆、认证限流、审计与可观测性。模型经 **OpenAI 兼容协议**接入本地 LM Studio，改 `base_url` 即可切换到任意兼容端点。
+基于 Spring Boot 3 的多智能体对话服务：意图路由 → Agent 编排 → Function Calling 工具调用，支持 SSE 流式对话、会话记忆、认证限流、审计与可观测性。模型经 **OpenAI 兼容协议**接入本地 LM Studio（自建轻量 HTTP 客户端 `LlmClient`，不依赖第三方 AI SDK），改 `base_url` 即可切换到任意兼容端点。
 
 ## 架构
 
@@ -182,6 +182,6 @@ git push                         # ④ 推送上线，CI 自动开始检查
 - **LLM**: OpenAI 兼容协议（默认本地 LM Studio + Qwen2.5/Llama，可切任意兼容端点）
 - **Agent 机制**: 多 Agent 编排（Router + Orchestrator）、Function Calling 工具调用、ReAct 循环、SSE 流式
 - **Python**: LangChain, OpenAI SDK, Chroma
-- **Java**: Spring Boot 3, Spring AI, Redis, springdoc-openapi（Swagger）
+- **Java**: Spring Boot 3, Redis, springdoc-openapi（Swagger）
 - **部署**: Docker, Docker Compose, GitHub Actions（CI/CD：测试 + 覆盖率 + GHCR 镜像）
 - **运维**: Actuator + Micrometer/Prometheus（P3-4），logback 滚动日志（P3-3），健康告警脚本
