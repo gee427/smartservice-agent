@@ -9,6 +9,8 @@ version: 2
 updates:
   - package-ecosystem: "maven"
     directory: "/java-agent-platform"
+    # 依赖 PR 直接开向开发分支，避免 main 单方面接收升级而与 dev 分叉
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -32,9 +34,14 @@ updates:
       - dependency-name: "org.springframework.ai*"
         update-types:
           - "version-update:semver-major"
+      - dependency-name: "org.springdoc*"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: "maven"
     directory: "/java-agent-core"
+    # 依赖 PR 直接开向开发分支，避免 main 单方面接收升级而与 dev 分叉
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -58,9 +65,14 @@ updates:
       - dependency-name: "org.springframework.ai*"
         update-types:
           - "version-update:semver-major"
+      - dependency-name: "org.springdoc*"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: "github-actions"
     directory: "/"
+    # 依赖 PR 直接开向开发分支，避免 main 单方面接收升级而与 dev 分叉
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
