@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]   # dev 上的依赖 PR 也要跑检查
 
 # 同一分支/PR 的新提交自动取消旧工作流，避免浪费 runner 配额
 concurrency:
